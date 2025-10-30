@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Konversi Suhu</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f0f8f0;
+            padding: 20px 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            max-width: 600px;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: none;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #51ff00, #00b300);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 20px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #51ff00, #00b300);
+            border: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(81, 255, 0, 0.3);
+        }
+        .result-card {
+            border-left: 4px solid #51ff00;
+            background-color: white;
+            border-radius: 8px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #51ff00;
+            box-shadow: 0 0 0 0.2rem rgba(81, 255, 0, 0.25);
+        }
+        .info-text {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header text-center py-4">
+                <h2 class="mb-2">Aplikasi Konversi Suhu</h2>
+            </div>
+            <div class="card-body p-4">
+                <form id="conversionForm">
+                    <!-- Input Nilai Suhu -->
+                    <div class="mb-4">
+                        <label for="temperature" class="form-label fw-semibold">Nilai Suhu</label>
+                        <input type="number" class="form-control form-control-lg" id="temperature" 
+                               placeholder="Masukkan nilai suhu" step="any" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="fromUnit" class="form-label fw-semibold">Satuan Asal</label>
+                        <select class="form-select form-select-lg" id="fromUnit" required>
+                            <option value="" disabled selected>Pilih satuan asal</option>
+                            <option value="celsius">Celsius (°C)</option>
+                            <option value="fahrenheit">Fahrenheit (°F)</option>
+                            <option value="kelvin">Kelvin (K)</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="toUnit" class="form-label fw-semibold">Satuan Tujuan</label>
+                        <select class="form-select form-select-lg" id="toUnit" required>
+                            <option value="" disabled selected>Pilih satuan tujuan</option>
+                            <option value="celsius">Celsius (°C)</option>
+                            <option value="fahrenheit">Fahrenheit (°F)</option>
+                            <option value="kelvin">Kelvin (K)</option>
+                        </select>
+                    </div>
+
+                    <!-- Tombol Konversi -->
+                    <button type="submit" class="btn btn-primary w-100 py-3 mt-3">
+                        Konversi Suhu
+                    </button>
+                </form>
+                
+                <!-- Hasil Konversi -->
+                <div class="mt-4 d-none" id="resultSection">
+                    <h5 class="mb-3">Hasil Konversi</h5>
+                    <div class="result-card p-4">
+                        <div class="row">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <p class="mb-1 text-muted">Nilai Awal</p>
+                                <p id="initialValue" class="fw-bold fs-4 text-primary"></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1 text-muted">Hasil Konversi</p>
+                                <p id="convertedValue" class="fw-bold fs-4 text-success"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4 text-muted">
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.getElementById('conversionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const temperatureInput = document.getElementById('temperature');
+            const fromUnitSelect = document.getElementById('fromUnit');
+            const toUnitSelect = document.getElementById('toUnit');
+            
+            const temperature = parseFloat(temperatureInput.value);
+            const fromUnit = fromUnitSelect.value;
+            const toUnit = toUnitSelect.value;
+
+            // Validasi form
+            if (isNaN(temperature)) {
+                alert('Masukkan nilai suhu yang valid!');
+                temperatureInput.focus();
+                return;
+            }
+
+            if (fromUnit === '' || toUnit === '') {
+                alert('Pilih satuan asal dan tujuan!');
+                return;
+            }
+
+            const result = convertTemperature(temperature, fromUnit, toUnit);
+            
+            const resultSection = document.getElementById('resultSection');
+            const initialValue = document.getElementById('initialValue');
+            const convertedValue = document.getElementById('convertedValue');
+            
+            initialValue.textContent = `${temperature} ${getUnitSymbol(fromUnit)}`;
+            convertedValue.textContent = `${result.toFixed(2)} ${getUnitSymbol(toUnit)}`;
+            
+            resultSection.classList.remove('d-none');
+            
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        function convertTemperature(value, from, to) {
+            if (from === to) {
+                return value;
+            }
+    
+            let celsius;
+            switch (from) {
+                case 'celsius':
+                    celsius = value;
+                    break;
+                case 'fahrenheit':
+                    celsius = (value - 32) * 5/9;
+                    break;
+                case 'kelvin':
+                    celsius = value - 273.15;
+                    break;
+            }
+
+            switch (to) {
+                case 'celsius':
+                    return celsius;
+                case 'fahrenheit':
+                    return (celsius * 9/5) + 32;
+                case 'kelvin':
+                    return celsius + 273.15;
+                default:
+                    return value;
+            }
+        }
+
+        function getUnitSymbol(unit) {
+            const units = {
+                'celsius': '°C',
+                'fahrenheit': '°F',
+                'kelvin': 'K'
+            };
+            return units[unit];
+        }
+    </script>
+</body>
+</html>
